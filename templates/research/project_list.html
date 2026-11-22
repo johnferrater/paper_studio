@@ -1,6 +1,6 @@
 {% extends "base_dashboard.html" %}
+{% load paper_extras %}
 {% block title %}Research &middot; Paper Studio{% endblock %}
-{% block topbar_title %}Research{% endblock %}
 {% block page_title %}{% if request.user.role == "STUDENT" %}My research{% else %}Research projects{% endif %}{% endblock %}
 {% block page_sub %}Projects you own, advise or collaborate on.{% endblock %}
 {% block page_actions %}
@@ -47,7 +47,7 @@
           <div class="list__main">
             <p class="list__title"><a href="{{ project.get_absolute_url }}">{{ project.title }}</a></p>
             <p class="list__sub">
-              Owner {{ project.owner.get_full_name|default:project.owner.username }}
+              Owner {{ project.owner|display_name }}
               &middot; {{ project.chapters.count }} chapter{{ project.chapters.count|pluralize }}
               {% if project.deadline %}&middot; due {{ project.deadline }}{% endif %}
             </p>

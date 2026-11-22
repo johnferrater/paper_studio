@@ -1,6 +1,6 @@
 {% extends "base_dashboard.html" %}
+{% load paper_extras %}
 {% block title %}Group workspace &middot; Paper Studio{% endblock %}
-{% block topbar_title %}Group workspace{% endblock %}
 {% block page_title %}Group workspace{% endblock %}
 {% block page_sub %}Join a project group or manage your memberships.{% endblock %}
 {% block content %}
@@ -12,7 +12,7 @@
           <div class="list__main">
             <p class="list__title"><a href="{{ row.project.get_absolute_url }}">{{ row.project.title }}</a></p>
             <p class="list__sub">
-              Owner {{ row.project.owner.get_full_name|default:row.project.owner.username }}
+              Owner {{ row.project.owner|display_name }}
               &middot; {{ row.member_count }} member{{ row.member_count|pluralize }}
             </p>
           </div>

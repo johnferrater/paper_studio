@@ -1,6 +1,6 @@
 {% extends "base_dashboard.html" %}
+{% load paper_extras %}
 {% block title %}Supervision &middot; Paper Studio{% endblock %}
-{% block topbar_title %}Supervision{% endblock %}
 {% block page_title %}Supervision{% endblock %}
 {% block page_sub %}Teacher and student research pairings.{% endblock %}
 {% block content %}
@@ -20,8 +20,8 @@
         <tbody>
           {% for supervision in supervisions %}
             <tr>
-              <td class="table__primary">{{ supervision.teacher.get_full_name|default:supervision.teacher.username }}</td>
-              <td>{{ supervision.student.get_full_name|default:supervision.student.username }}</td>
+              <td class="table__primary">{{ supervision.teacher|display_name }}</td>
+              <td>{{ supervision.student|display_name }}</td>
               <td>
                 {% if supervision.project %}
                   <a href="{{ supervision.project.get_absolute_url }}">{{ supervision.project.title }}</a>

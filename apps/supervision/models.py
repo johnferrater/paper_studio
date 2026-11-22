@@ -30,6 +30,7 @@ class Supervision(models.Model):
         max_length=20, choices=Status.choices, default=Status.ACTIVE
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -38,6 +39,11 @@ class Supervision(models.Model):
                 fields=["teacher", "student", "project"],
                 name="unique_supervision_per_triple",
             )
+        ]
+        indexes = [
+            models.Index(fields=["teacher", "status"], name="supervision_teacher_idx"),
+            models.Index(fields=["student", "status"], name="supervision_student_idx"),
+            models.Index(fields=["project", "status"], name="supervision_project_idx"),
         ]
 
     def __str__(self):

@@ -1,6 +1,6 @@
 {% extends "base_dashboard.html" %}
+{% load paper_extras %}
 {% block title %}Chapter {{ chapter.number }} &middot; Paper Studio{% endblock %}
-{% block topbar_title %}Writing{% endblock %}
 {% block page_title %}Chapter {{ chapter.number }} &middot; {{ chapter.title }}{% endblock %}
 {% block page_sub %}{{ chapter.project.title }} &middot; <span class="badge badge--{{ chapter.badge_class }}">{{ chapter.get_status_display }}</span>{% endblock %}
 {% block page_actions %}
@@ -85,7 +85,7 @@
           <div class="timeline__item">
             <div class="timeline__head">
               <span class="badge {% if review.decision == 'APPROVED' %}badge--green{% else %}badge--red{% endif %}">{{ review.get_decision_display }}</span>
-              <strong>{{ review.reviewer.get_full_name|default:review.reviewer.username }}</strong>
+              <strong>{{ review.reviewer|display_name }}</strong>
               <span class="timeline__time">{{ review.created_at|date:"M j, Y H:i" }}</span>
             </div>
             {% if review.feedback %}

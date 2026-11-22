@@ -1,0 +1,6 @@
+{% if form.non_field_errors %}
+  <div class="alert alert--error mb-2" role="alert">
+    <span class="alert__icon">{% include "partials/icon.html" with name="alert" %}</span>
+    <p class="alert__text">{{ form.non_field_errors|join:" " }}</p>
+  </div>
+{% endif %}

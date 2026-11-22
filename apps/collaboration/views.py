@@ -28,8 +28,10 @@ class CollaborationIndexView(LoginRequiredMixin, ListView):
             {
                 "project": project,
                 "is_owner": project.owner_id == user.id,
-                "is_member": project.memberships.filter(user=user).exists(),
-                "member_count": project.memberships.count() + 1,
+                "is_member": project.memberships.filter(
+                    user=user, role=ProjectMembership.Role.MEMBER
+                ).exists(),
+                "member_count": project.team_size,
             }
             for project in context["projects"]
         ]
@@ -59,6 +61,9 @@ def join(request, project_pk):
 @login_required
 def leave(request, project_pk):
     project = get_object_or_404(Project, pk=project_pk)
+    if project.owner_id == request.user.id:
+        # The project owner leads the team and cannot leave their own project.
+        return redirect(project.get_absolute_url())
     ProjectMembership.objects.filter(
         project=project, user=request.user
     ).delete()

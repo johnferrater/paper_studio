@@ -204,8 +204,11 @@ class StudentRevisionWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.draft.refresh_from_db()
         self.chapter.refresh_from_db()
-        self.assertEqual(self.draft.content, "Revised text")
-        self.assertFalse(self.draft.is_submitted)
+        latest = self.chapter.current_draft
+        self.assertEqual(latest.version, 2)
+        self.assertEqual(latest.content, "Revised text")
+        self.assertFalse(latest.is_submitted)
+        self.assertEqual(self.draft.content, "Original text")
         self.assertEqual(self.chapter.status, Chapter.Status.REVISION)
 
     def test_resubmission_changes_status_and_records_timestamp(self):
@@ -215,10 +218,11 @@ class StudentRevisionWorkflowTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.chapter.refresh_from_db()
-        self.draft.refresh_from_db()
+        latest = self.chapter.current_draft
         self.assertEqual(self.chapter.status, Chapter.Status.FOR_REVIEW)
-        self.assertTrue(self.draft.is_submitted)
-        self.assertIsNotNone(self.draft.submitted_at)
+        self.assertEqual(latest.version, 2)
+        self.assertTrue(latest.is_submitted)
+        self.assertIsNotNone(latest.submitted_at)
 
     def test_resubmission_notifies_adviser_with_correct_link(self):
         self.client.force_login(self.student)
@@ -308,7 +312,10 @@ class StudentRevisionWorkflowTests(TestCase):
         self.client.post(
             self._url(), {"content": "Revised text", "action": "submit"}
         )
-        self.assertEqual(self.chapter.drafts.count(), 1)
+        # The second submission is rejected because the chapter is already
+        # awaiting review, so no extra version is created.
+        self.assertEqual(self.chapter.drafts.count(), 2)
+        self.assertEqual(self.chapter.current_draft.version, 2)
         self.assertEqual(self.teacher.notifications.count(), 1)
         self.chapter.refresh_from_db()
         self.assertEqual(self.chapter.status, Chapter.Status.FOR_REVIEW)

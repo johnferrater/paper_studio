@@ -1,6 +1,6 @@
 {% extends "base_dashboard.html" %}
+{% load paper_extras %}
 {% block title %}{{ project.title }} &middot; Paper Studio{% endblock %}
-{% block topbar_title %}Research{% endblock %}
 {% block page_title %}{{ project.title }}{% endblock %}
 {% block page_sub %}<span class="badge badge--{{ project.badge_class }}">{{ project.get_status_display }}</span>{% endblock %}
 {% block page_actions %}
@@ -26,11 +26,11 @@
     <div class="meta-list mt-2">
       <div class="meta-row">
         <span class="meta-label">Owner</span>
-        <span class="meta-value">{{ project.owner.get_full_name|default:project.owner.username }}</span>
+        <span class="meta-value">{{ project.owner|display_name }}</span>
       </div>
       <div class="meta-row">
         <span class="meta-label">Adviser</span>
-        <span class="meta-value">{{ project.adviser.get_full_name|default:project.adviser.username|default:"Unassigned" }}</span>
+        <span class="meta-value">{{ project.adviser|display_name:"Unassigned" }}</span>
       </div>
       <div class="meta-row">
         <span class="meta-label">Deadline</span>
@@ -57,7 +57,8 @@
           <div class="list__item">
             <div class="list__main">
               <p class="list__title">Chapter {{ chapter.number }} &middot; {{ chapter.title }}</p>
-              <p class="list__sub">{{ chapter.drafts.count }} draft{{ chapter.drafts.count|pluralize }}</p>
+              <p class="list__sub">{{ chapter.drafts.count }} version{{ chapter.drafts.count|pluralize }}</p>
+
             </div>
             <div class="list__actions">
               <span class="badge badge--{{ chapter.badge_class }}">{{ chapter.get_status_display }}</span>
@@ -138,17 +139,14 @@
       {% endif %}
     </div>
     <div class="list">
-      <div class="list__item">
-        <span class="list__title">{{ project.owner.get_full_name|default:project.owner.username }}</span>
-        <span class="badge badge--indigo">Leader</span>
-      </div>
       {% for membership in memberships %}
         <div class="list__item">
-          <span class="list__title">{{ membership.user.get_full_name|default:membership.user.username }}</span>
-          <span class="badge badge--gray">{{ membership.get_role_display }}</span>
+          <span class="list__title">{{ membership.user|display_name }}</span>
+          <span class="badge {% if membership.role == 'LEADER' %}badge--indigo{% else %}badge--gray{% endif %}">{{ membership.get_role_display }}</span>
         </div>
       {% endfor %}
     </div>
+
   </section>
 
   <section class="card span-7">

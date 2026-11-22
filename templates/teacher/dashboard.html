@@ -1,6 +1,6 @@
 {% extends "base_dashboard.html" %}
+{% load paper_extras %}
 {% block title %}Overview &middot; Paper Studio{% endblock %}
-{% block topbar_title %}Overview{% endblock %}
 {% block page_title %}Overview{% endblock %}
 {% block page_sub %}Your classes and review queue at a glance.{% endblock %}
 {% block page_actions %}
@@ -48,7 +48,7 @@
           <div class="list__item">
             <div class="list__main">
               <p class="list__title">Chapter {{ chapter.number }} &middot; {{ chapter.title }}</p>
-              <p class="list__sub">{{ chapter.project.title }} &middot; {{ chapter.project.owner.get_full_name|default:chapter.project.owner.username }}</p>
+              <p class="list__sub">{{ chapter.project.title }} &middot; {{ chapter.project.owner|display_name }}</p>
             </div>
             <div class="list__actions">
               <span class="badge badge--{{ chapter.badge_class }}">{{ chapter.get_status_display }}</span>
@@ -116,7 +116,7 @@
             {% for project in projects %}
               <tr>
                 <td class="table__primary"><a href="{{ project.get_absolute_url }}">{{ project.title }}</a></td>
-                <td class="table__muted">{{ project.owner.get_full_name|default:project.owner.username }}</td>
+                <td class="table__muted">{{ project.owner|display_name }}</td>
                 <td><span class="badge badge--{{ project.badge_class }}">{{ project.get_status_display }}</span></td>
                 <td class="table__muted">{{ project.deadline|default:"Not set" }}</td>
               </tr>

@@ -58,7 +58,7 @@ def chapter_edit(request, pk):
         pk=pk,
     )
     is_owner = chapter.project.owner_id == request.user.id
-    draft = chapter.drafts.first()
+    draft = chapter.current_draft
     reviews = chapter.reviews.select_related("reviewer")
 
     if request.method == "POST":
@@ -93,25 +93,20 @@ def chapter_edit(request, pk):
                             "This chapter cannot be edited in its current state."
                         )
 
-                    draft = (
-                        locked.drafts.select_for_update()
-                        .order_by("-updated_at")
-                        .first()
+                    # Every save appends a new version so the writing history
+                    # is preserved instead of overwritten.
+                    draft = ChapterDraft(
+                        chapter=locked,
+                        author=request.user,
+                        content=content,
+                        is_submitted=action == "submit",
+                        submitted_at=timezone.now() if action == "submit" else None,
                     )
-                    if draft is None:
-                        draft = ChapterDraft(
-                            chapter=locked, author=request.user, version=1
-                        )
-                    draft.content = content
-                    draft.author = request.user
+                    draft.save()
+
                     if action == "submit":
-                        draft.is_submitted = True
-                        draft.submitted_at = timezone.now()
                         locked.status = Chapter.Status.FOR_REVIEW
                         locked.save(update_fields=["status", "updated_at"])
-                    else:
-                        draft.is_submitted = False
-                    draft.save()
 
                     if action == "submit" and locked.project.adviser_id:
                         verb = "resubmitted" if is_resubmission else "submitted"

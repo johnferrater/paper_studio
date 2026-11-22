@@ -1,6 +1,5 @@
 {% extends "base_dashboard.html" %}
 {% block title %}Add source &middot; Paper Studio{% endblock %}
-{% block topbar_title %}Sources{% endblock %}
 {% block page_title %}Add source{% endblock %}
 {% block page_sub %}{{ project.title }}{% endblock %}
 {% block page_actions %}
@@ -11,23 +10,11 @@
   <form method="post">
     {% csrf_token %}
 
-    {% if form.non_field_errors %}
-      <div class="alert alert--error mb-2" role="alert">
-        <span class="alert__icon">{% include "partials/icon.html" with name="alert" %}</span>
-        <p class="alert__text">{{ form.non_field_errors|join:" " }}</p>
-      </div>
-    {% endif %}
+    {% include "partials/errors.html" with form=form %}
 
     <div class="stack">
       {% for field in form %}
-        <div class="field">
-          <label class="label" for="{{ field.id_for_label }}">
-            {{ field.label }}{% if field.field.required %}<span class="required" aria-hidden="true">*</span>{% endif %}
-          </label>
-          {{ field }}
-          {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
-          {% if field.errors %}<p class="field-error">{{ field.errors|join:" " }}</p>{% endif %}
-        </div>
+        {% include "partials/field.html" with field=field %}
       {% endfor %}
     </div>
 

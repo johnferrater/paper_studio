@@ -1,6 +1,6 @@
 {% extends "base_dashboard.html" %}
+{% load paper_extras %}
 {% block title %}Overview &middot; Paper Studio{% endblock %}
-{% block topbar_title %}Overview{% endblock %}
 {% block page_title %}Overview{% endblock %}
 {% block page_sub %}Welcome back{% if request.user.first_name %}, {{ request.user.first_name }}{% endif %}. Here is where your research stands today.{% endblock %}
 {% block page_actions %}
@@ -65,11 +65,12 @@
         <div class="meta-list mt-2">
           <div class="meta-row">
             <span class="meta-label">Adviser</span>
-            <span class="meta-value">{{ project.adviser.get_full_name|default:project.adviser.username|default:"Unassigned" }}</span>
+            <span class="meta-value">{{ project.adviser|display_name:"Unassigned" }}</span>
           </div>
           <div class="meta-row">
             <span class="meta-label">Members</span>
-            <span class="meta-value">{{ project.memberships.count }} member{{ project.memberships.count|pluralize }}</span>
+            <span class="meta-value">{{ project.team_size }} member{{ project.team_size|pluralize }}</span>
+
           </div>
           <div class="meta-row">
             <span class="meta-label">Deadline</span>

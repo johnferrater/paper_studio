@@ -41,16 +41,7 @@
       <button class="icon-btn topbar__menu" type="button" data-nav-open aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">
         {% include "partials/icon.html" with name="menu" %}
       </button>
-      <div class="topbar__context">
-        <p class="topbar__eyebrow">{{ request.user.get_role_display }} workspace</p>
-        <p class="topbar__title">{% block topbar_title %}{% endblock %}</p>
-      </div>
-      <div class="topbar__actions">
-        <a class="icon-btn" href="{% url 'notifications:list' %}" aria-label="Notifications{% if unread_notifications %} ({{ unread_notifications }} unread){% endif %}">
-          {% include "partials/icon.html" with name="bell" %}
-          {% if unread_notifications %}<span class="icon-btn__count">{{ unread_notifications }}</span>{% endif %}
-        </a>
-      </div>
+      <span class="topbar__brand">Paper Studio</span>
     </header>
 
     <main class="main" id="main-content">

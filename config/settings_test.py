@@ -14,3 +14,7 @@ DATABASES = {
         "NAME": ":memory:",
     }
 }
+
+# Password hashing dominates the runtime of the test suite, so the fast
+# (insecure) hasher is used for tests only.
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

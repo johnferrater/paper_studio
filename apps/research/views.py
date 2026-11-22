@@ -1,9 +1,10 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Q
+from django.db.models import Case, Q, Value, When
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.views.generic import CreateView, DetailView, ListView
 
+from apps.collaboration.models import ProjectMembership
 from apps.core.access import get_visible_project, visible_projects
 from apps.core.permissions import StudentRequiredMixin
 
@@ -73,12 +74,18 @@ class ProjectDetailView(LoginRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["chapters"] = self.object.chapters.all()
-        context["memberships"] = self.object.memberships.select_related("user")
+        context["memberships"] = self.object.memberships.select_related("user").order_by(
+            Case(
+                When(role=ProjectMembership.Role.LEADER, then=Value(0)),
+                default=Value(1),
+            ),
+            "joined_at",
+        )
         context["sources"] = self.object.sources.all()[:5]
         context["citations"] = self.object.citations.all()[:5]
         context["is_owner"] = self.object.owner_id == self.request.user.id
         context["is_member"] = self.object.memberships.filter(
-            user=self.request.user
+            user=self.request.user, role=ProjectMembership.Role.MEMBER
         ).exists()
         return context
 

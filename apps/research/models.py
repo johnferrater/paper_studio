@@ -43,6 +43,11 @@ class Project(models.Model):
 
     class Meta:
         ordering = ["-updated_at"]
+        indexes = [
+            models.Index(fields=["status"], name="project_status_idx"),
+            models.Index(fields=["deadline"], name="project_deadline_idx"),
+            models.Index(fields=["owner", "-updated_at"], name="project_owner_idx"),
+        ]
 
     def __str__(self):
         return self.title
@@ -53,6 +58,16 @@ class Project(models.Model):
     @property
     def badge_class(self):
         return self.BADGE_CLASSES.get(self.status, "badge--gray")
+
+    @property
+    def team_size(self):
+        """Number of people on the project team.
+
+        The owner is stored as a LEADERSHIP membership, so the membership
+        count is the team size. Projects created before memberships existed
+        fall back to the owner alone.
+        """
+        return self.memberships.count() or 1
 
 
 class Chapter(models.Model):
@@ -85,7 +100,15 @@ class Chapter(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["project", "number"], name="unique_chapter_number_per_project"
-            )
+            ),
+            models.CheckConstraint(
+                condition=models.Q(number__gte=1),
+                name="chapter_number_starts_at_one",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["project", "status"], name="chapter_project_status_idx"),
+            models.Index(fields=["status"], name="chapter_status_idx"),
         ]
 
     def __str__(self):
@@ -94,3 +117,13 @@ class Chapter(models.Model):
     @property
     def badge_class(self):
         return self.BADGE_CLASSES.get(self.status, "badge--gray")
+
+    @property
+    def current_draft(self):
+        """The most recent draft version of this chapter."""
+        return self.drafts.first()
+
+    @property
+    def submitted_draft(self):
+        """The most recent draft version that was submitted for review."""
+        return self.drafts.filter(is_submitted=True).first()

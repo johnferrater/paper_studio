@@ -1,6 +1,6 @@
 {% extends "base_dashboard.html" %}
+{% load paper_extras %}
 {% block title %}Student submissions &middot; Paper Studio{% endblock %}
-{% block topbar_title %}Review{% endblock %}
 {% block page_title %}Student submissions{% endblock %}
 {% block page_sub %}Chapters waiting for your review.{% endblock %}
 {% block content %}
@@ -21,7 +21,7 @@
               <p class="list__title">
                 <a href="{% url 'teacher_submissions' %}?chapter={{ chapter.pk }}">Chapter {{ chapter.number }} &middot; {{ chapter.title }}</a>
               </p>
-              <p class="list__sub">{{ chapter.project.title }} &middot; {{ chapter.project.owner.get_full_name|default:chapter.project.owner.username }}</p>
+              <p class="list__sub">{{ chapter.project.title }} &middot; {{ chapter.project.owner|display_name }}</p>
             </div>
             <div class="list__actions">
               {% if selected.pk == chapter.pk %}<span class="badge badge--indigo">Open</span>{% endif %}
@@ -53,7 +53,7 @@
     {% if selected %}
       {% if draft and draft.submitted_at %}
         <p class="field-help">
-          Submitted {{ draft.submitted_at|date:"M j, Y H:i" }} by {{ selected.project.owner.get_full_name|default:selected.project.owner.username }}
+          Submitted {{ draft.submitted_at|date:"M j, Y H:i" }} by {{ selected.project.owner|display_name }}
         </p>
       {% endif %}
 
@@ -81,7 +81,7 @@
             <div class="timeline__item">
               <div class="timeline__head">
                 <span class="badge {% if review.decision == 'APPROVED' %}badge--green{% else %}badge--red{% endif %}">{{ review.get_decision_display }}</span>
-                <strong>{{ review.reviewer.get_full_name|default:review.reviewer.username }}</strong>
+                <strong>{{ review.reviewer|display_name }}</strong>
                 <span class="timeline__time">{{ review.created_at|date:"M j, Y H:i" }}</span>
               </div>
               {% if review.feedback %}

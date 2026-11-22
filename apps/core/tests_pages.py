@@ -53,9 +53,15 @@ class PageSmokeTests(TestCase):
             style=Citation.Style.APA,
             created_by=self.student,
         )
-        ProjectMembership.objects.create(project=self.project, user=self.student)
-        Supervision.objects.create(
-            teacher=self.teacher, student=self.student, project=self.project
+        self.member = User.objects.create_user(
+            username="member", password="pass12345", role=User.Role.STUDENT
+        )
+        ProjectMembership.objects.create(project=self.project, user=self.member)
+        # The supervision row is created automatically by the project signal.
+        self.assertTrue(
+            Supervision.objects.filter(
+                teacher=self.teacher, student=self.student, project=self.project
+            ).exists()
         )
         Notification.objects.create(
             recipient=self.student, message="Feedback ready", url="/writing/"

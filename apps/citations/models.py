@@ -27,9 +27,18 @@ class Citation(models.Model):
         related_name="citations",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source", "style"], name="unique_citation_per_source_and_style"
+            )
+        ]
+        indexes = [
+            models.Index(fields=["project", "style"], name="citation_project_style_idx"),
+        ]
 
     def __str__(self):
         return self.formatted_text or str(self.source)

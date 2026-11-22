@@ -18,3 +18,8 @@ class SourceForm(StyledModelForm):
             "doi",
             "notes",
         )
+
+    def clean_doi(self):
+        """Store a missing DOI as NULL so the unique index stays usable."""
+        doi = (self.cleaned_data.get("doi") or "").strip()
+        return doi or None

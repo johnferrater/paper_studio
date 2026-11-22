@@ -27,6 +27,10 @@ class ProjectMembership(models.Model):
                 fields=["project", "user"], name="unique_member_per_project"
             )
         ]
+        indexes = [
+            models.Index(fields=["user"], name="membership_user_idx"),
+            models.Index(fields=["project", "role"], name="membership_project_role_idx"),
+        ]
 
     def __str__(self):
         return f"{self.user} in {self.project}"

@@ -1,5 +1,6 @@
 import os
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login as auth_login
 from django.contrib.auth.views import LoginView
@@ -60,7 +61,7 @@ class RegisterView(FormView):
 
     def form_valid(self, form):
         user = form.save()
-        auth_login(self.request, user)
+        auth_login(self.request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
         return redirect(home_for(user))
 
 
@@ -139,11 +140,12 @@ class TeacherSubmissionsView(TeacherRequiredMixin, View):
         selected = None
         draft = None
         reviews = []
-        selected_id = request.GET.get("chapter")
+        selected_id = self.request.GET.get("chapter")
         if selected_id:
             selected = get_object_or_404(chapters, pk=selected_id)
-            draft = selected.drafts.first()
+            draft = selected.submitted_draft or selected.current_draft
             reviews = selected.reviews.select_related("reviewer")
+
         return {
             "chapters": chapters,
             "selected": selected,
@@ -183,6 +185,7 @@ class TeacherSubmissionsView(TeacherRequiredMixin, View):
 
             ChapterReview.objects.create(
                 chapter=locked,
+                draft=locked.submitted_draft or locked.current_draft,
                 reviewer=request.user,
                 decision=decision,
                 feedback=feedback,

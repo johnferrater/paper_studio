@@ -12,7 +12,9 @@ class AssistantMessage(models.Model):
     )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="assistant_messages",
     )
     role = models.CharField(max_length=20, choices=Role.choices)
@@ -21,6 +23,11 @@ class AssistantMessage(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+        indexes = [
+            models.Index(
+                fields=["project", "user", "created_at"], name="assistant_thread_idx"
+            ),
+        ]
 
     def __str__(self):
         return f"{self.role}: {self.content[:40]}"
