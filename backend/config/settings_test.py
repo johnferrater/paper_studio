@@ -18,3 +18,7 @@ DATABASES = {
 # Password hashing dominates the runtime of the test suite, so the fast
 # (insecure) hasher is used for tests only.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Automated tests use the in-memory test email backend, so no SMTP server
+# and no real Gmail credentials are needed to run the test suite.
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

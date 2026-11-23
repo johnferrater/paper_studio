@@ -3,7 +3,8 @@ import os
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login as auth_login
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordResetView
+from django.utils.translation import gettext_lazy as _
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -23,6 +24,7 @@ from apps.writing.models import ChapterReview
 
 from .forms import StudentSignUpForm
 from .models import User
+from .services import check_password_reset_rate_limit
 
 ROLE_HOME = {
     "STUDENT": "student_dashboard",
@@ -47,6 +49,26 @@ class RoleLoginView(LoginView):
 
     def get_success_url(self):
         return self.get_redirect_url() or reverse(home_for(self.request.user))
+
+
+class RateLimitedPasswordResetView(PasswordResetView):
+    """Password reset view with a per-email rate limit.
+
+    Django 5.2 has no built-in rate limit on repeated password-reset
+    requests, so the view adds one on top of the built-in flow. The
+    message shown when the limit is reached does not reveal whether an
+    account exists for the entered email address.
+    """
+
+    def form_valid(self, form):
+        email = form.cleaned_data["email"].strip().lower()
+        if not check_password_reset_rate_limit(email):
+            form.add_error(
+                None,
+                _("Too many password reset requests. Please wait and try again later."),
+            )
+            return self.form_invalid(form)
+        return super().form_valid(form)
 
 
 class RegisterView(FormView):

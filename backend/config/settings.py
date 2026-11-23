@@ -139,11 +139,47 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 
-# Email
+# Email — Gmail SMTP for the password-reset emails.
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+#
+# All email settings are read from environment variables. Use a Google App
+# Password for EMAIL_HOST_USER and EMAIL_HOST_PASSWORD; never store real
+# Gmail credentials in the repository.
 
-EMAIL_BACKEND = os.environ.get(
-    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+EMAIL_BACKEND = (
+    os.environ.get("EMAIL_BACKEND") or "django.core.mail.backends.smtp.EmailBackend"
+)
+EMAIL_HOST = os.environ.get("EMAIL_HOST") or "smtp.gmail.com"
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT") or 587)
+EMAIL_USE_TLS = (os.environ.get("EMAIL_USE_TLS") or "True").lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+EMAIL_USE_SSL = (os.environ.get("EMAIL_USE_SSL") or "False").lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or "noreply@paperstudio.local"
+
+# Password-reset token lifetime in seconds. Django's default is 3 days;
+# it is set explicitly so the project does not depend on changing Django
+# defaults.
+PASSWORD_RESET_TIMEOUT = int(
+    os.environ.get("PASSWORD_RESET_TIMEOUT") or (60 * 60 * 24 * 3)
+)
+
+# Repeated password-reset requests are limited per email address.
+# Django 5.2 has no built-in rate limit on this view, so one is added in
+# apps/accounts.
+PASSWORD_RESET_RATE_LIMIT = int(os.environ.get("PASSWORD_RESET_RATE_LIMIT") or 5)
+PASSWORD_RESET_RATE_LIMIT_PERIOD = int(
+    os.environ.get("PASSWORD_RESET_RATE_LIMIT_PERIOD") or (15 * 60)
 )
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = [
