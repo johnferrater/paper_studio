@@ -1,0 +1,472 @@
+/* ==========================================================================
+   Paper Studio - Django admin theme
+   File: frontend/static/css/admin.css
+   ========================================================================== */
+
+/* 1. Colors and fonts (same values as app.css) ============================= */
+
+:root,
+html[data-theme="light"],
+html[data-theme="dark"] {
+  color-scheme: light;
+
+  --primary: #1e293b;
+  --secondary: #0f172a;
+  --accent: #818cf8;
+  --primary-fg: #ffffff;
+
+  --body-fg: #0f172a;
+  --body-bg: #f8f9fb;
+  --body-quiet-color: #64748b;
+  --body-loud-color: #0f172a;
+
+  --header-color: #b6c2d2;
+  --header-branding-color: #ffffff;
+  --header-bg: #0f172a;
+  --header-link-color: #ffffff;
+
+  --breadcrumbs-fg: #b6c2d2;
+  --breadcrumbs-link-fg: #ffffff;
+  --breadcrumbs-bg: #1e293b;
+
+  --link-fg: #4f46e5;
+  --link-hover-color: #4338ca;
+  --link-selected-fg: #3730a3;
+
+  --hairline-color: #e7e9ee;
+  --border-color: #d6dae1;
+
+  --error-fg: #b42318;
+
+  --message-success-bg: #ecfdf3;
+  --message-warning-bg: #fffaeb;
+  --message-error-bg: #fef3f2;
+
+  --darkened-bg: #f4f5f7;
+  --selected-bg: #eef2ff;
+  --selected-row: #eef2ff;
+
+  --button-fg: #ffffff;
+  --button-bg: #4f46e5;
+  --button-hover-bg: #4338ca;
+  --default-button-bg: #4f46e5;
+  --default-button-hover-bg: #4338ca;
+  --close-button-bg: #64748b;
+  --close-button-hover-bg: #475569;
+  --delete-button-bg: #b42318;
+  --delete-button-hover-bg: #912018;
+
+  --object-tools-fg: #ffffff;
+  --object-tools-bg: #4f46e5;
+  --object-tools-hover-bg: #4338ca;
+
+  --font-family-primary: "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+}
+
+/* 2. Base ================================================================== */
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* The site has only a light theme. Hide the theme switch button. */
+.theme-toggle {
+  display: none !important;
+}
+
+/* 3. Header and brand ====================================================== */
+
+#header {
+  padding: 0.625rem 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+#site-name {
+  margin: 0;
+}
+
+.ps-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: #ffffff !important;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ps-brand:hover {
+  color: #ffffff !important;
+  text-decoration: none;
+}
+
+.ps-brand__mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #4f46e5;
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.ps-brand__tag {
+  margin-left: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #b6c2d2;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#user-tools {
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#user-tools a {
+  border-bottom: 0;
+  font-weight: 500;
+}
+
+#user-tools a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+div.breadcrumbs {
+  padding: 0.75rem 1.5rem;
+  font-size: 0.8125rem;
+}
+
+/* 4. Page content ========================================================== */
+
+#content {
+  padding: 1.75rem 1.5rem;
+}
+
+#content h1 {
+  margin: 0 0 1.25rem;
+  color: #0f172a;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* 5. Cards (modules) ======================================================= */
+
+.module {
+  background: #ffffff;
+  border: 1px solid var(--hairline-color);
+  border-radius: 12px;
+}
+
+.module h2,
+.module caption,
+.inline-group h2 {
+  padding: 0.75rem 1rem;
+  border-radius: 11px 11px 0 0;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.module caption a:link,
+.module caption a:visited,
+.module h2 a:link,
+.module h2 a:visited {
+  color: #ffffff;
+}
+
+/* 6. Tables ================================================================ */
+
+thead th {
+  background: #f4f5f7;
+  border-bottom: 1px solid var(--hairline-color);
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+tbody tr:hover td,
+tbody tr:hover th {
+  background: #fafafa;
+}
+
+/* 7. Form fields =========================================================== */
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="url"],
+input[type="number"],
+input[type="tel"],
+input[type="search"],
+input[type="date"],
+input[type="time"],
+textarea,
+select,
+.vTextField {
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid #d6dae1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.875rem;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus,
+input[type="url"]:focus,
+input[type="number"]:focus,
+input[type="tel"]:focus,
+input[type="search"]:focus,
+input[type="date"]:focus,
+input[type="time"]:focus,
+textarea:focus,
+select:focus,
+.vTextField:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+}
+
+/* 8. Buttons =============================================================== */
+
+.button,
+input[type="submit"],
+input[type="button"],
+.submit-row input,
+a.button {
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.submit-row {
+  background: #ffffff;
+  border: 1px solid var(--hairline-color);
+  border-radius: 12px;
+}
+
+.submit-row a.closelink,
+.submit-row a.deletelink {
+  border-radius: 8px;
+}
+
+.object-tools a {
+  font-weight: 600;
+}
+
+/* 9. Messages ============================================================== */
+
+ul.messagelist li {
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+/* 10. Login page =========================================================== */
+
+.login {
+  background: #f8f9fb;
+}
+
+.login #container {
+  border: 1px solid var(--hairline-color);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.login #header {
+  padding: 1.25rem 1.5rem;
+}
+
+.login #content {
+  padding: 1.5rem;
+}
+
+/* ==========================================================================
+   11. Glass buttons and soft background (added)
+   ========================================================================== */
+
+:root {
+  --ps-glow:
+    radial-gradient(900px 500px at 90% -10%, rgba(124, 58, 237, 0.12), transparent 60%),
+    radial-gradient(800px 520px at -10% 110%, rgba(79, 70, 229, 0.12), transparent 60%);
+}
+
+/* Soft gradient background. The glass effect needs it. */
+body {
+  background-color: #f8f9fb;
+  background-image: var(--ps-glow);
+  background-attachment: fixed;
+}
+
+.login {
+  background-image: var(--ps-glow);
+  background-attachment: fixed;
+}
+
+/* --- Primary button: indigo-violet gradient with glass highlight ---------- */
+
+:is(
+  .button,
+  input[type="submit"],
+  input[type="button"],
+  a.button,
+  .submit-row a.closelink,
+  .submit-row a.deletelink
+) {
+  --ps-bg: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  --ps-bg-hover: linear-gradient(135deg, #5b53f0 0%, #8b5cf6 100%);
+  --ps-fg: #ffffff;
+  --ps-border: rgba(255, 255, 255, 0.28);
+  --ps-hl: rgba(255, 255, 255, 0.35);
+  --ps-shadow: 0 4px 14px -4px rgba(79, 70, 229, 0.55);
+  --ps-shadow-hover: 0 8px 22px -6px rgba(124, 58, 237, 0.65);
+
+  background: var(--ps-bg) !important;
+  color: var(--ps-fg) !important;
+  border: 1px solid var(--ps-border) !important;
+  border-radius: 10px;
+  box-shadow: var(--ps-shadow), inset 0 1px 0 var(--ps-hl);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+:is(
+  .button,
+  input[type="submit"],
+  input[type="button"],
+  a.button,
+  .submit-row a.closelink,
+  .submit-row a.deletelink
+):is(:hover, :focus-visible) {
+  background: var(--ps-bg-hover) !important;
+  box-shadow: var(--ps-shadow-hover), inset 0 1px 0 var(--ps-hl);
+  transform: translateY(-1px);
+}
+
+:is(
+  .button,
+  input[type="submit"],
+  input[type="button"],
+  a.button,
+  .submit-row a.closelink,
+  .submit-row a.deletelink
+):active {
+  transform: translateY(0);
+}
+
+:is(.button, input[type="submit"], input[type="button"])[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* --- Secondary button: frosted glass (Close, Cancel, Save and continue) --- */
+
+:is(
+  a.button.cancel-link,
+  .submit-row a.closelink,
+  .submit-row input[type="submit"]:not(.default)
+) {
+  --ps-bg: rgba(255, 255, 255, 0.6);
+  --ps-bg-hover: rgba(255, 255, 255, 0.88);
+  --ps-fg: #1e293b;
+  --ps-border: rgba(15, 23, 42, 0.12);
+  --ps-hl: rgba(255, 255, 255, 0.7);
+  --ps-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --ps-shadow-hover: 0 6px 16px -6px rgba(15, 23, 42, 0.18);
+}
+
+/* --- Danger button: red glass (Delete) ------------------------------------ */
+
+:is(
+  .submit-row a.deletelink,
+  .delete-confirmation form input[type="submit"],
+  .delete-selected-confirmation form input[type="submit"]
+) {
+  --ps-bg: linear-gradient(135deg, rgba(220, 38, 38, 0.92), rgba(180, 35, 24, 0.92));
+  --ps-bg-hover: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(185, 28, 28, 0.95));
+  --ps-shadow: 0 4px 14px -4px rgba(180, 35, 24, 0.55);
+  --ps-shadow-hover: 0 8px 22px -6px rgba(180, 35, 24, 0.65);
+}
+
+/* --- Login page: the Log in button is a primary button -------------------- */
+
+.login .submit-row input[type="submit"] {
+  --ps-bg: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  --ps-bg-hover: linear-gradient(135deg, #5b53f0 0%, #8b5cf6 100%);
+  --ps-fg: #ffffff;
+  --ps-border: rgba(255, 255, 255, 0.28);
+  --ps-hl: rgba(255, 255, 255, 0.35);
+  --ps-shadow: 0 4px 14px -4px rgba(79, 70, 229, 0.55);
+  --ps-shadow-hover: 0 8px 22px -6px rgba(124, 58, 237, 0.65);
+}
+
+.login .submit-row {
+  padding: 1em 0 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* --- "Add user" button at the top right. It keeps its icon. --------------- */
+
+.object-tools a:link,
+.object-tools a:visited {
+  box-shadow: 0 4px 14px -4px rgba(79, 70, 229, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.object-tools a:hover,
+.object-tools a:focus-visible {
+  box-shadow: 0 8px 22px -6px rgba(124, 58, 237, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: translateY(-1px);
+}
+
+/* --- Browsers without blur support ---------------------------------------- */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(
+    a.button.cancel-link,
+    .submit-row a.closelink,
+    .submit-row input[type="submit"]:not(.default)
+  ) {
+    --ps-bg: #ffffff;
+    --ps-bg-hover: #f4f5f7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.button, input[type="submit"], input[type="button"], a.button, .object-tools a):hover {
+    transform: none;
+  }
+}

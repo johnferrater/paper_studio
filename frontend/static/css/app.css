@@ -1893,3 +1893,144 @@ input[type="checkbox"] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   21. Glass buttons and soft background (added)
+   ========================================================================== */
+
+:root {
+  --ps-glow:
+    radial-gradient(900px 500px at 90% -10%, rgba(124, 58, 237, 0.12), transparent 60%),
+    radial-gradient(800px 520px at -10% 110%, rgba(79, 70, 229, 0.12), transparent 60%);
+}
+
+/* Soft gradient background. The glass effect needs it. */
+body,
+.auth__main,
+.error-page {
+  background-image: var(--ps-glow);
+  background-attachment: fixed;
+}
+
+/* Shared button base */
+.btn {
+  border-radius: 10px;
+  letter-spacing: 0.01em;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease,
+    border-color 0.15s ease, color 0.15s ease;
+}
+
+/* Primary: indigo-violet gradient with glass highlight */
+.btn--primary {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  box-shadow: 0 4px 14px -4px rgba(79, 70, 229, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #5b53f0 0%, #8b5cf6 100%);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px -6px rgba(124, 58, 237, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.btn--primary:active:not(:disabled) {
+  background: linear-gradient(135deg, #3730a3 0%, #6d28d9 100%);
+  transform: translateY(0);
+  box-shadow: 0 2px 8px -4px rgba(79, 70, 229, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* Secondary: frosted glass */
+.btn--secondary {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  color: var(--text);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(79, 70, 229, 0.35);
+  color: var(--text);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.btn--secondary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Danger: red glass. New class. Use it on Delete buttons. */
+.btn--danger {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.92), rgba(180, 35, 24, 0.92));
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  box-shadow: 0 4px 14px -4px rgba(180, 35, 24, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(185, 28, 28, 0.95));
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px -6px rgba(180, 35, 24, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn--danger:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn--danger.is-loading::after {
+  color: #ffffff;
+}
+
+/* Sign out button in the dark sidebar: dark glass */
+.sidebar__signout,
+.sidebar__signout:hover:not(:disabled) {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.sidebar__signout {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--sidebar-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.sidebar__signout:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Current page number */
+.pagination__page.is-current {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  border-color: transparent;
+  box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.55);
+}
+
+/* Browsers without blur support */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .btn--secondary {
+    background: #ffffff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover:not(:disabled),
+  .sidebar__signout:hover:not(:disabled) {
+    transform: none;
+  }
+}
