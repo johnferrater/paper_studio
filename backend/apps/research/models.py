@@ -21,6 +21,9 @@ class Project(models.Model):
 
     title = models.CharField(max_length=255)
     abstract = models.TextField(blank=True)
+    research_field = models.CharField(max_length=120, blank=True)
+    objectives = models.TextField(blank=True)
+    research_questions = models.TextField(blank=True)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -127,3 +130,60 @@ class Chapter(models.Model):
     def submitted_draft(self):
         """The most recent draft version that was submitted for review."""
         return self.drafts.filter(is_submitted=True).first()
+
+
+class ResearchTask(models.Model):
+    class Status(models.TextChoices):
+        TODO = "TODO", "To do"
+        IN_PROGRESS = "IN_PROGRESS", "In progress"
+        DONE = "DONE", "Completed"
+
+    class Priority(models.TextChoices):
+        LOW = "LOW", "Low"
+        NORMAL = "NORMAL", "Normal"
+        HIGH = "HIGH", "High"
+
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, related_name="tasks"
+    )
+    chapter = models.ForeignKey(
+        Chapter,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="tasks",
+    )
+    title = models.CharField(max_length=180)
+    description = models.TextField(blank=True)
+    due_date = models.DateField(null=True, blank=True)
+    priority = models.CharField(
+        max_length=10,
+        choices=Priority.choices,
+        default=Priority.NORMAL,
+    )
+    status = models.CharField(
+        max_length=12,
+        choices=Status.choices,
+        default=Status.TODO,
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="research_tasks_created",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["due_date", "-priority", "created_at"]
+        indexes = [
+            models.Index(
+                fields=["project", "status", "due_date"],
+                name="task_project_status_due_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return self.title

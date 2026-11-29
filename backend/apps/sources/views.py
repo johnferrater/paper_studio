@@ -1,14 +1,16 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import F, Q
-from django.shortcuts import redirect, render
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse
+from django.db.models import Exists, F, OuterRef, Q
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import ListView
 
 from apps.audit.models import AuditLog, log_action
 from apps.core.access import get_visible_project, visible_projects
 
-from .forms import SourceForm
-from .models import Source
+from .forms import ResearchDocumentForm, SourceForm
+from .models import ResearchDocument, Source
 
 
 class SourceListView(LoginRequiredMixin, ListView):
@@ -18,9 +20,16 @@ class SourceListView(LoginRequiredMixin, ListView):
     paginate_by = 15
 
     def get_queryset(self):
+        matching_source = Source.objects.filter(
+            project_id=OuterRef("project_id"),
+            title__iexact=OuterRef("title"),
+            authors__iexact=OuterRef("authors"),
+        ).exclude(pk=OuterRef("pk"))
         queryset = Source.objects.filter(
             project__in=visible_projects(self.request.user)
-        ).select_related("project")
+        ).select_related("project").annotate(
+            possible_duplicate=Exists(matching_source)
+        )
 
         query = self.request.GET.get("q", "").strip()
         if query:
@@ -82,3 +91,53 @@ def source_create(request, project_pk):
         "sources/source_form.html",
         {"form": form, "project": project},
     )
+
+
+@login_required
+def document_upload(request, project_pk):
+    if request.user.role != "STUDENT":
+        raise PermissionDenied
+    project = get_visible_project(request.user, project_pk)
+    if request.method == "POST":
+        form = ResearchDocumentForm(
+            request.POST,
+            request.FILES,
+            project=project,
+        )
+        if form.is_valid():
+            document = form.save(commit=False)
+            document.project = project
+            document.uploaded_by = request.user
+            document.original_filename = request.FILES["file"].name[:255]
+            document.extracted_text = form.pdf_metadata["extracted_text"]
+            document.page_count = form.pdf_metadata["page_count"]
+            document.is_text_truncated = form.pdf_metadata["is_text_truncated"]
+            document.save()
+            return redirect(project.get_absolute_url())
+    else:
+        form = ResearchDocumentForm(project=project)
+
+    return render(
+        request,
+        "sources/document_upload.html",
+        {"form": form, "project": project},
+    )
+
+
+@login_required
+def document_download(request, pk):
+    document = get_object_or_404(
+        ResearchDocument.objects.filter(
+            project__in=visible_projects(request.user)
+        ),
+        pk=pk,
+    )
+    response = FileResponse(
+        document.file.open("rb"),
+        as_attachment=True,
+        filename=document.original_filename,
+        content_type="application/pdf",
+    )
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response

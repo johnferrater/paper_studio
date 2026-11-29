@@ -20,6 +20,7 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from apps.notifications.models import Notification
 from apps.research.models import Chapter, Project
+from apps.writing.models import ChapterReview
 
 from . import services
 from .models import User
@@ -112,6 +113,46 @@ class DashboardRenderTests(TestCase):
         self.client.force_login(self.student)
         response = self.client.get(reverse("student_dashboard"))
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Your AI research assistant")
+
+    def test_student_dashboard_shows_chapter_progress_and_next_step(self):
+        Chapter.objects.create(
+            project=self.project,
+            number=2,
+            title="Literature review",
+            status=Chapter.Status.APPROVED,
+        )
+        Chapter.objects.create(
+            project=self.project,
+            number=3,
+            title="Methodology",
+            status=Chapter.Status.DRAFT,
+        )
+        self.client.force_login(self.student)
+
+        response = self.client.get(reverse("student_dashboard"))
+
+        project = response.context["projects"][0]
+        self.assertEqual(project.progress_percent, 33)
+        self.assertEqual(project.next_step, "Continue drafting a chapter")
+        self.assertContains(response, "Continue writing")
+
+    def test_student_dashboard_shows_upcoming_deadlines_and_teacher_feedback(self):
+        self.project.deadline = timezone.localdate() + timedelta(days=5)
+        self.project.save(update_fields=["deadline"])
+        review = ChapterReview.objects.create(
+            chapter=self.chapter,
+            reviewer=self.teacher,
+            decision=ChapterReview.Decision.REVISION,
+            feedback="Please clarify the study scope.",
+        )
+        self.client.force_login(self.student)
+
+        response = self.client.get(reverse("student_dashboard"))
+
+        self.assertEqual(response.context["upcoming_deadlines"][0], self.project)
+        self.assertEqual(response.context["teacher_feedback"][0], review)
+        self.assertContains(response, "Please clarify the study scope.")
 
     def test_teacher_dashboard_renders(self):
         self.client.force_login(self.teacher)

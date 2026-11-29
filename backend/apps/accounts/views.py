@@ -9,6 +9,16 @@ from django.contrib.auth.views import LoginView, PasswordResetView
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.dispatch import receiver
 from django.http import Http404
+from django.db.models import (
+    Case,
+    Count,
+    ExpressionWrapper,
+    F,
+    IntegerField,
+    Value,
+    When,
+)
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.db import transaction
 from django.db.models import Q
@@ -26,6 +36,8 @@ from apps.core.permissions import (
 )
 from apps.notifications.services import notify
 from apps.research.models import Chapter, Project
+from apps.research.models import ResearchTask
+from apps.sources.models import ResearchDocument
 from apps.writing.models import ChapterReview
 
 from .forms import StudentSignUpForm
@@ -126,12 +138,87 @@ class StudentDashboardView(StudentRequiredMixin, TemplateView):
         projects = Project.objects.filter(
             Q(owner=user) | Q(memberships__user=user)
         ).distinct()
-        context["projects"] = projects.select_related("owner", "adviser")[:5]
+        project_summaries = projects.annotate(
+            chapter_count=Count("chapters", distinct=True),
+            approved_chapter_count=Count(
+                "chapters",
+                filter=Q(chapters__status=Chapter.Status.APPROVED),
+                distinct=True,
+            ),
+            revision_chapter_count=Count(
+                "chapters",
+                filter=Q(chapters__status=Chapter.Status.REVISION),
+                distinct=True,
+            ),
+            for_review_chapter_count=Count(
+                "chapters",
+                filter=Q(chapters__status=Chapter.Status.FOR_REVIEW),
+                distinct=True,
+            ),
+            editable_chapter_count=Count(
+                "chapters",
+                filter=Q(
+                    chapters__status__in=(
+                        Chapter.Status.DRAFT,
+                        Chapter.Status.REVISION,
+                    )
+                ),
+                distinct=True,
+            ),
+            source_count=Count("sources", distinct=True),
+            citation_count=Count("citations", distinct=True),
+            active_task_count=Count(
+                "tasks",
+                filter=Q(
+                    tasks__status__in=(
+                        ResearchTask.Status.TODO,
+                        ResearchTask.Status.IN_PROGRESS,
+                    )
+                ),
+                distinct=True,
+            ),
+        ).annotate(
+            progress_percent=Case(
+                When(chapter_count=0, then=Value(0)),
+                default=ExpressionWrapper(
+                    100 * F("approved_chapter_count") / F("chapter_count"),
+                    output_field=IntegerField(),
+                ),
+                output_field=IntegerField(),
+            )
+        )
+        project_rows = list(
+            project_summaries.select_related("owner", "adviser")[:5]
+        )
+        for project in project_rows:
+            if project.owner_id != user.pk:
+                project.next_step = "Coordinate with the project owner"
+            elif project.revision_chapter_count:
+                project.next_step = "Address adviser feedback"
+            elif project.active_task_count:
+                project.next_step = "Complete a pending research task"
+            elif not project.chapter_count:
+                project.next_step = "Create your chapter outline"
+            elif project.editable_chapter_count:
+                project.next_step = "Continue drafting a chapter"
+            elif project.for_review_chapter_count:
+                project.next_step = "Work on other research while chapters are reviewed"
+            elif not project.source_count:
+                project.next_step = "Add and review your sources"
+            elif not project.citation_count:
+                project.next_step = "Format your references"
+            else:
+                project.next_step = "Review your manuscript checklist"
+
+        context["projects"] = project_rows
         context["project_count"] = projects.count()
         context["chapters"] = (
-            Chapter.objects.filter(project__in=projects)
+            Chapter.objects.filter(
+                project__in=projects,
+                status__in=(Chapter.Status.DRAFT, Chapter.Status.REVISION),
+            )
             .select_related("project")
-            .order_by("project__title", "number")[:8]
+            .order_by("-updated_at", "project__title", "number")[:8]
         )
         context["chapter_count"] = Chapter.objects.filter(
             project__in=projects
@@ -141,6 +228,50 @@ class StudentDashboardView(StudentRequiredMixin, TemplateView):
         ).select_related("project")
         context["revision_chapters"] = revision_chapters
         context["revision_count"] = revision_chapters.count()
+        context["source_count"] = projects.aggregate(
+            total=Count("sources", distinct=True)
+        )["total"]
+        context["citation_count"] = projects.aggregate(
+            total=Count("citations", distinct=True)
+        )["total"]
+        active_tasks = ResearchTask.objects.filter(
+            project__in=projects,
+            status__in=(ResearchTask.Status.TODO, ResearchTask.Status.IN_PROGRESS),
+        ).select_related("project", "chapter")
+        task_priority_order = Case(
+            When(priority=ResearchTask.Priority.HIGH, then=Value(0)),
+            When(priority=ResearchTask.Priority.NORMAL, then=Value(1)),
+            default=Value(2),
+        )
+        context["pending_task_count"] = active_tasks.count()
+        context["pending_tasks"] = active_tasks.order_by(
+            F("due_date").asc(nulls_last=True),
+            task_priority_order,
+            "created_at",
+        )[:6]
+        context["upcoming_tasks"] = (
+            active_tasks.filter(due_date__isnull=False)
+            .order_by("due_date", task_priority_order)[:5]
+        )
+        context["upcoming_deadlines"] = (
+            projects.exclude(status=Project.Status.ARCHIVED)
+            .filter(deadline__gte=timezone.localdate())
+            .select_related("owner")
+            .order_by("deadline")[:5]
+        )
+        context["recent_documents"] = (
+            ResearchDocument.objects.filter(project__in=projects)
+            .select_related("project")
+            .order_by("-created_at")[:5]
+        )
+        context["teacher_feedback"] = (
+            ChapterReview.objects.filter(
+                chapter__project__in=projects,
+            )
+            .exclude(feedback="")
+            .select_related("chapter", "chapter__project", "reviewer")
+            .order_by("-created_at")[:4]
+        )
         context["notifications"] = user.notifications.all()[:5]
         return context
 

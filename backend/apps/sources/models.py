@@ -2,7 +2,14 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
+
+from .documents import private_document_upload_path
+from .storage import PrivateDocumentStorage
+
+private_document_storage = PrivateDocumentStorage()
 
 
 def validate_publication_year(value):
@@ -80,3 +87,52 @@ class Source(models.Model):
         if not self.doi:
             self.doi = None
         super().save(*args, **kwargs)
+
+
+class ResearchDocument(models.Model):
+    project = models.ForeignKey(
+        "research.Project", on_delete=models.CASCADE, related_name="documents"
+    )
+    source = models.ForeignKey(
+        Source,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="documents",
+    )
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="research_documents",
+    )
+    title = models.CharField(max_length=255)
+    original_filename = models.CharField(max_length=255)
+    file = models.FileField(
+        upload_to=private_document_upload_path,
+        storage=private_document_storage,
+        max_length=255,
+    )
+    extracted_text = models.TextField(blank=True)
+    page_count = models.PositiveSmallIntegerField(default=0)
+    is_text_truncated = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(
+                fields=["project", "-created_at"],
+                name="document_project_created_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+@receiver(post_delete, sender=ResearchDocument)
+def delete_research_document_file(sender, instance, **kwargs):
+    if instance.file:
+        instance.file.delete(save=False)

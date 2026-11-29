@@ -11,4 +11,14 @@ urlpatterns = [
         views.source_create,
         name="source_create",
     ),
+    path(
+        "project/<int:project_pk>/documents/new/",
+        views.document_upload,
+        name="document_upload",
+    ),
+    path(
+        "documents/<int:pk>/download/",
+        views.document_download,
+        name="document_download",
+    ),
 ]
