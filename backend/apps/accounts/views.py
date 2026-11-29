@@ -1,9 +1,12 @@
+import logging
 import os
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login as auth_login
-from django.contrib.auth.views import LoginView, PasswordResetView
+from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
+from django.dispatch import receiver
+from django.http import Http404
 from django.utils.translation import gettext_lazy as _
 from django.db import transaction
 from django.db.models import Q
@@ -12,6 +15,7 @@ from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
+from apps.audit.models import AuditLog, log_action
 from apps.collaboration.models import ProjectMembership
 from apps.core.permissions import (
     AdminRequiredMixin,
@@ -25,6 +29,8 @@ from apps.writing.models import ChapterReview
 from .forms import StudentSignUpForm
 from .models import User
 from .services import check_password_reset_rate_limit
+
+logger = logging.getLogger(__name__)
 
 ROLE_HOME = {
     "STUDENT": "student_dashboard",
@@ -47,6 +53,20 @@ class RoleLoginView(LoginView):
     template_name = "accounts/login.html"
     redirect_authenticated_user = True
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        log_action(self.request, AuditLog.Action.LOGIN)
+        return response
+
+    def form_invalid(self, form):
+        log_action(
+            self.request,
+            AuditLog.Action.LOGIN_FAILED,
+            success=False,
+            error_message="Invalid login credentials.",
+        )
+        return super().form_invalid(form)
+
     def get_success_url(self):
         return self.get_redirect_url() or reverse(home_for(self.request.user))
 
@@ -68,6 +88,13 @@ class RateLimitedPasswordResetView(PasswordResetView):
                 _("Too many password reset requests. Please wait and try again later."),
             )
             return self.form_invalid(form)
+        if not User.objects.filter(email__iexact=email).exists():
+            logger.warning("Password reset requested for email with no account: %s", email)
+        log_action(
+            self.request,
+            AuditLog.Action.PASSWORD_RESET_REQUESTED,
+            success=True,
+        )
         return super().form_valid(form)
 
 
@@ -84,6 +111,7 @@ class RegisterView(FormView):
     def form_valid(self, form):
         user = form.save()
         auth_login(self.request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
+        log_action(self.request, AuditLog.Action.REGISTER, obj=user)
         return redirect(home_for(user))
 
 
@@ -198,6 +226,12 @@ class TeacherSubmissionsView(TeacherRequiredMixin, View):
         feedback = request.POST.get("feedback", "").strip()
 
         with transaction.atomic():
+            locked_project = Project.objects.select_for_update().get(
+                pk=chapter.project_id
+            )
+            if locked_project.adviser_id != request.user.pk:
+                raise Http404
+
             locked = Chapter.objects.select_for_update().get(pk=chapter.pk)
             if locked.status != Chapter.Status.FOR_REVIEW:
                 messages.error(
@@ -211,6 +245,13 @@ class TeacherSubmissionsView(TeacherRequiredMixin, View):
                 reviewer=request.user,
                 decision=decision,
                 feedback=feedback,
+            )
+            log_action(
+                request,
+                AuditLog.Action.CHAPTER_REVIEW,
+                obj=locked,
+                previous_values={"status": Chapter.Status.FOR_REVIEW},
+                new_values={"status": locked.status, "decision": decision},
             )
             locked.status = (
                 Chapter.Status.APPROVED
@@ -255,3 +296,10 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
             }
         )
         return context
+
+
+@receiver(user_logged_out)
+def log_user_logout(sender, request, user, **kwargs):
+    """Log when a user logs out."""
+    if request and user:
+        log_action(request, AuditLog.Action.LOGOUT, obj=user)

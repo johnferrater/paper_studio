@@ -1,5 +1,7 @@
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView
@@ -30,6 +32,13 @@ class NotificationListView(LoginRequiredMixin, ListView):
         context["query"] = self.request.GET.get("q", "").strip()
         context["filter"] = self.request.GET.get("filter", "").strip()
         return context
+
+
+@login_required
+def unread_count(request):
+    """Return the unread notification count as HTML for HTMX polling."""
+    count = request.user.notifications.filter(is_read=False).count()
+    return HttpResponse(str(count))
 
 
 @require_POST

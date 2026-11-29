@@ -4,7 +4,7 @@ from django.urls import reverse
 from apps.accounts.models import User
 from apps.collaboration.models import ProjectMembership
 
-from .models import Project
+from .models import Chapter, Project
 
 
 class ProjectAccessTests(TestCase):
@@ -38,6 +38,39 @@ class ProjectAccessTests(TestCase):
         self.client.force_login(self.other)
         response = self.client.get(self.project.get_absolute_url())
         self.assertEqual(response.status_code, 200)
+
+    def test_adviser_can_view_project(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(self.project.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+
+    def test_demoted_adviser_cannot_view_project_by_adviser_assignment(self):
+        self.teacher.role = User.Role.STUDENT
+        self.teacher.save(update_fields=["role"])
+        self.client.force_login(self.teacher)
+
+        response = self.client.get(self.project.get_absolute_url())
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_visible_member_cannot_set_chapter_workflow_status(self):
+        ProjectMembership.objects.create(project=self.project, user=self.other)
+        self.client.force_login(self.other)
+
+        for number, forged_status in enumerate(
+            (Chapter.Status.APPROVED, Chapter.Status.FOR_REVIEW), start=1
+        ):
+            response = self.client.post(
+                reverse("research:chapter_create", args=[self.project.pk]),
+                {
+                    "number": number,
+                    "title": f"Chapter {number}",
+                    "status": forged_status,
+                },
+            )
+            self.assertEqual(response.status_code, 302)
+            chapter = Chapter.objects.get(project=self.project, number=number)
+            self.assertEqual(chapter.status, Chapter.Status.DRAFT)
 
     def test_student_can_create_project(self):
         self.client.force_login(self.owner)

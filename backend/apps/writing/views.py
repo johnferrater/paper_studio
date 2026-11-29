@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.generic import ListView
 
+from apps.audit.models import AuditLog, log_action
 from apps.core.access import visible_projects
 from apps.notifications.services import notify
 from apps.research.models import Chapter
@@ -95,6 +96,7 @@ def chapter_edit(request, pk):
 
                     # Every save appends a new version so the writing history
                     # is preserved instead of overwritten.
+                    previous_status = locked.status
                     draft = ChapterDraft(
                         chapter=locked,
                         author=request.user,
@@ -116,6 +118,16 @@ def chapter_edit(request, pk):
                             reverse("teacher_submissions")
                             + f"?chapter={locked.pk}",
                         )
+
+                    log_action(
+                        request,
+                        AuditLog.Action.CHAPTER_SUBMIT
+                        if action == "submit"
+                        else AuditLog.Action.CHAPTER_SAVE,
+                        obj=locked,
+                        previous_values={"status": previous_status},
+                        new_values={"status": locked.status},
+                    )
 
                 messages.success(
                     request,

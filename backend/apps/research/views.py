@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.views.generic import CreateView, DetailView, ListView
 
+from apps.audit.models import AuditLog, log_action
 from apps.collaboration.models import ProjectMembership
 from apps.core.access import get_visible_project, visible_projects
 from apps.core.permissions import StudentRequiredMixin
@@ -61,7 +62,14 @@ class ProjectCreateView(StudentRequiredMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.owner = self.request.user
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        log_action(
+            self.request,
+            AuditLog.Action.PROJECT_CREATE,
+            obj=self.object,
+            new_values={"title": self.object.title, "status": self.object.status},
+        )
+        return response
 
 
 class ProjectDetailView(LoginRequiredMixin, DetailView):
@@ -103,7 +111,19 @@ class ChapterCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.project = self.project
-        return super().form_valid(form)
+        form.instance.status = Chapter.Status.DRAFT
+        response = super().form_valid(form)
+        log_action(
+            self.request,
+            AuditLog.Action.CHAPTER_CREATE,
+            obj=self.object,
+            new_values={
+                "title": self.object.title,
+                "number": self.object.number,
+                "status": self.object.status,
+            },
+        )
+        return response
 
     def get_success_url(self):
         return reverse("research:project_detail", args=[self.project.pk])

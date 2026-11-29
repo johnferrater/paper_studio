@@ -10,9 +10,10 @@ def visible_projects(user):
         return Project.objects.none()
     if user.role == "ADMIN":
         return Project.objects.all()
-    return Project.objects.filter(
-        Q(owner=user) | Q(adviser=user) | Q(memberships__user=user)
-    ).distinct()
+    visibility = Q(owner=user) | Q(memberships__user=user)
+    if user.role == "TEACHER":
+        visibility |= Q(adviser=user)
+    return Project.objects.filter(visibility).distinct()
 
 
 def get_visible_project(user, pk):

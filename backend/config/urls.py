@@ -15,6 +15,7 @@ urlpatterns = [
     path("notifications/", include("apps.notifications.urls")),
     path("analytics/", include("apps.analytics.urls")),
     path("assistant/", include("apps.assistant.urls")),
+    path("manage/audit-logs/", include("apps.audit.urls")),
 ]
 
 # Serve uploaded files (from the media/ folder) while developing.

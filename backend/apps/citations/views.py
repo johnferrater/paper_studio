@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.views.generic import ListView
 
+from apps.audit.models import AuditLog, log_action
 from apps.core.access import get_visible_project, visible_projects
 
 from .forms import CitationForm
@@ -47,6 +48,15 @@ def citation_create(request, project_pk):
             citation.project = project
             citation.created_by = request.user
             citation.save()
+            log_action(
+                request,
+                AuditLog.Action.CITATION_CREATE,
+                obj=citation,
+                new_values={
+                    "style": citation.style,
+                    "source": str(citation.source),
+                },
+            )
             return redirect(project.get_absolute_url())
     else:
         form = CitationForm(project=project)

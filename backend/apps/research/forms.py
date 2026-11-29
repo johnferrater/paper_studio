@@ -15,4 +15,4 @@ class ProjectForm(StyledModelForm):
 class ChapterForm(StyledModelForm):
     class Meta:
         model = Chapter
-        fields = ("number", "title", "status")
+        fields = ("number", "title")

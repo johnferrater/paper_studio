@@ -4,6 +4,7 @@ from django.db.models import F, Q
 from django.shortcuts import redirect, render
 from django.views.generic import ListView
 
+from apps.audit.models import AuditLog, log_action
 from apps.core.access import get_visible_project, visible_projects
 
 from .forms import SourceForm
@@ -62,6 +63,16 @@ def source_create(request, project_pk):
             source.project = project
             source.created_by = request.user
             source.save()
+            log_action(
+                request,
+                AuditLog.Action.SOURCE_CREATE,
+                obj=source,
+                new_values={
+                    "title": source.title,
+                    "source_type": source.source_type,
+                    "year": source.year,
+                },
+            )
             return redirect(project.get_absolute_url())
     else:
         form = SourceForm()

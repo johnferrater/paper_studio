@@ -1,3 +1,5 @@
+from unittest import mock
+
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -125,6 +127,32 @@ class TeacherReviewTests(TestCase):
             {"chapter": self.chapter.pk, "decision": "APPROVED"},
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_reassigned_adviser_cannot_review_after_initial_lookup(self):
+        self.client.force_login(self.teacher)
+        select_for_update = Project.objects.select_for_update
+
+        def reassign_before_project_lock(*args, **kwargs):
+            Project.objects.filter(pk=self.project.pk).update(
+                adviser=self.other_teacher
+            )
+            return select_for_update(*args, **kwargs)
+
+        with mock.patch.object(
+            Project.objects,
+            "select_for_update",
+            side_effect=reassign_before_project_lock,
+        ):
+            response = self.client.post(
+                reverse("teacher_submissions"),
+                {
+                    "chapter": self.chapter.pk,
+                    "decision": "APPROVED",
+                },
+            )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(ChapterReview.objects.filter(chapter=self.chapter).exists())
 
     def test_review_requires_for_review_status(self):
         self.chapter.status = Chapter.Status.DRAFT

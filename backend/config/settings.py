@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.research",
     "apps.assistant",
+    "apps.audit",
     "apps.sources",
     "apps.writing",
     "apps.citations",
@@ -165,7 +166,7 @@ EMAIL_USE_SSL = (os.environ.get("EMAIL_USE_SSL") or "False").lower() in (
 )
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or "noreply@paperstudio.local"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or EMAIL_HOST_USER
 
 # Password-reset token lifetime in seconds. Django's default is 3 days;
 # it is set explicitly so the project does not depend on changing Django

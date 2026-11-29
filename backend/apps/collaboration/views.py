@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 
+from apps.audit.models import AuditLog, log_action
 from apps.notifications.services import notify
 from apps.research.models import Project
 
@@ -49,6 +50,12 @@ def join(request, project_pk):
             project=project, user=request.user
         )
         if created:
+            log_action(
+                request,
+                AuditLog.Action.PROJECT_JOIN,
+                obj=project,
+                new_values={"user": request.user.username},
+            )
             notify(
                 project.owner,
                 f"{request.user.username} joined {project.title}.",
@@ -67,4 +74,10 @@ def leave(request, project_pk):
     ProjectMembership.objects.filter(
         project=project, user=request.user
     ).delete()
+    log_action(
+        request,
+        AuditLog.Action.PROJECT_LEAVE,
+        obj=project,
+        previous_values={"user": request.user.username},
+    )
     return redirect(project.get_absolute_url())
