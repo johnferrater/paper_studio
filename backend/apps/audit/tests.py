@@ -109,7 +109,6 @@ class AuditRecordingTest(TestCase):
 
     def test_login_success_is_recorded(self):
         """A successful login creates an audit record."""
-        self.client.force_login(self.student)
         self.client.post(reverse("login"), {"username": "bob", "password": "pass1234"})
         log = AuditLog.objects.filter(action=AuditLog.Action.LOGIN).first()
         self.assertIsNotNone(log)
@@ -130,8 +129,8 @@ class AuditRecordingTest(TestCase):
             {
                 "username": "newuser",
                 "email": "new@example.com",
-                "password1": "pass1234",
-                "password2": "pass1234",
+                "password1": "Sup3rSecret!42",
+                "password2": "Sup3rSecret!42",
             },
         )
         log = AuditLog.objects.filter(action=AuditLog.Action.REGISTER).first()
@@ -185,7 +184,8 @@ class AuditFilterTest(TestCase):
         response = self.client.get(reverse("audit:list") + "?user=bob")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "bob")
-        self.assertNotContains(response, "admin")
+        logs = list(response.context["logs"])
+        self.assertEqual({log.actor.username for log in logs}, {"bob"})
 
     def test_filter_by_role(self):
         """Filtering by role returns only that role's records."""
@@ -228,6 +228,24 @@ class AuditDetailTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Login")
         self.assertContains(response, "127.0.0.1")
+
+    def test_detail_view_rejects_non_admin(self):
+        student = get_user_model().objects.create_user(
+            username="bob",
+            email="bob@example.com",
+            password="pass1234",
+            role="STUDENT",
+        )
+        log = AuditLog.objects.create(
+            actor=self.admin,
+            actor_role="ADMIN",
+            action=AuditLog.Action.LOGIN,
+            ip_address="127.0.0.1",
+            success=True,
+        )
+        self.client.force_login(student)
+        response = self.client.get(reverse("audit:detail", args=[log.pk]))
+        self.assertEqual(response.status_code, 403)
 
 
 class AuditAdminTest(TestCase):

@@ -1,9 +1,8 @@
 """Audit log views for administrators."""
 
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.paginator import Paginator
+from django.contrib.auth import get_user_model
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404
 from django.views.generic import DetailView, ListView
 
 from apps.core.permissions import AdminRequiredMixin
@@ -60,6 +59,7 @@ class AuditLogListView(AdminRequiredMixin, ListView):
         context["date_from"] = self.request.GET.get("date_from", "").strip()
         context["date_to"] = self.request.GET.get("date_to", "").strip()
         context["q"] = self.request.GET.get("q", "").strip()
+        context["roles"] = get_user_model().Role.choices
         context["actions"] = AuditLog.Action.choices
         return context
 
